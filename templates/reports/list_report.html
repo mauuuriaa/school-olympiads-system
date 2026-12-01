@@ -1,0 +1,70 @@
+{% extends 'base.html' %}{% load report_tags %}{% block title %}Отчёты{% endblock %}{% block crumb %}Отчёты{% endblock %}
+{% block content %}
+<h1>Отчёты</h1>
+<p class="sub" style="margin-bottom:22px">Формирование сводок по участию и достижениям обучающихся</p>
+<form method="get" class="card steps" id="report-form">
+  <h2>Параметры отчёта</h2>
+  <p class="sub" style="margin-bottom:18px">Выберите, какие данные учитывать и какие столбцы показать. Строка отчёта — один результат.</p>
+
+  <h3>1. Какие данные включить</h3>
+  <p class="sub" style="margin-bottom:12px">В каждом списке можно отметить несколько значений. Если ничего не отмечено, учитываются все.</p>
+  <div class="grid4">
+    {% for f in filter_fields %}{% include 'partials/_multi.html' %}{% endfor %}
+  </div>
+
+  <h3>2. Какие столбцы включить</h3>
+  <div class="row-head"><p class="sub">Выбрано <b id="col-count">{{ selected|length }}</b> из {{ column_total }}. Столбцы встанут в том порядке, в каком вы их отметите: цифра на столбце показывает его место. В примере и в Excel будут только отмеченные столбцы.</p><button type="button" class="link-btn" id="select-all">Выбрать все</button></div>
+  {% if no_columns %}<div class="alert error">Отметьте хотя бы один столбец, чтобы сформировать отчёт.</div>{% endif %}
+  <div class="checks" id="columns">
+    {% for key, label in column_list %}<label class="check"><input type="checkbox" data-key="{{ key }}" {% if key in selected %}checked{% endif %}><span class="num"></span>{{ label }}</label>{% endfor %}
+  </div>
+  <div id="column-inputs">{% for key in selected %}<input type="hidden" name="columns" value="{{ key }}">{% endfor %}</div>
+
+  <div class="btn-row" style="margin-top:26px">
+    <button class="btn btn-primary" name="run" value="1">Сформировать отчёт</button>
+    <a class="btn" href="{% url 'report_builder' %}">Сбросить параметры</a>
+    <span class="sub">Строки идут по классам (5 А, 5 Б … 11 Е), внутри класса — по алфавиту.</span>
+  </div>
+</form>
+
+{% if rows is not None %}
+<section class="card" style="margin-top:20px">
+  <div class="row-head"><h2>Пример отчёта</h2><button class="btn btn-outline" type="submit" form="report-form" formaction="{% url 'report_excel' %}">Выгрузить в Excel</button></div>
+  <div class="preview-title">Список результатов</div>
+  <p class="sub">{{ summary }}</p>
+  <span class="preview-meta">Одна строка — один результат · столбцов: {{ selected|length }} · по классам, внутри класса по алфавиту</span>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr>{% for key in selected %}<th>{{ columns|get_item:key }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}{% with rn=page.start_index|add:forloop.counter0 %}<tr>{% for key in selected %}<td>{% if key == 'number' %}{{ rn }}{% elif key == 'student' %}{{ r.student.full_name }}{% elif key == 'student_class' %}{{ r.student_class }}{% elif key == 'olympiad_class' %}{{ r.olympiad_class }}{% elif key == 'olympiad' %}{{ r.olympiad.name }}{% elif key == 'subject' %}{{ r.subject|default:'Без предмета' }}{% elif key == 'stage' %}{{ r.stage|default:'—' }}{% elif key == 'score' %}{{ r.score|score_fmt }}{% elif key == 'status' %}{{ r.status }}{% elif key == 'mentor' %}{{ r.mentor|short_name }}{% elif key == 'academic_year' %}{{ r.academic_year }}{% endif %}</td>{% endfor %}</tr>{% endwith %}
+    {% empty %}<tr><td colspan="{{ selected|length|default:1 }}" class="empty">По выбранным условиям результатов нет</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'partials/_pager.html' with unit='результатов' %}
+  <p class="sub" style="margin-top:14px">В примере показаны первые строки по страницам. Файл Excel содержит все строки отчёта.</p>
+</section>
+{% endif %}
+<script>
+(function(){
+  const box=document.getElementById('columns'); if(!box) return;
+  const store=document.getElementById('column-inputs'), count=document.getElementById('col-count');
+  const order=()=>[...store.querySelectorAll('input')].map(i=>i.value);
+  // отмеченные столбцы хранятся скрытыми полями в порядке нажатия: в таком порядке они уйдут в отчёт
+  const render=()=>{const o=order();
+    box.querySelectorAll('.check').forEach(l=>{const cb=l.querySelector('input'),pos=o.indexOf(cb.dataset.key);
+      cb.checked=pos>=0;l.classList.toggle('on',pos>=0);l.querySelector('.num').textContent=pos>=0?pos+1:''});
+    count.textContent=o.length};
+  const add=key=>{if(order().includes(key))return;const h=document.createElement('input');h.type='hidden';h.name='columns';h.value=key;store.appendChild(h)};
+  box.addEventListener('change',e=>{const cb=e.target,key=cb.dataset.key;
+    if(cb.checked)add(key);else store.querySelectorAll('input').forEach(i=>{if(i.value===key)i.remove()});render()});
+  document.getElementById('select-all').addEventListener('click',()=>{box.querySelectorAll('input').forEach(i=>add(i.dataset.key));render()});
+  render();
+  // выпадающие списки с несколькими значениями: в строке показываем, что отмечено
+  const multis=document.querySelectorAll('details.multi');
+  const refresh=d=>{const names=[...d.querySelectorAll('input:checked')].map(i=>i.nextElementSibling.textContent);
+    d.querySelector('.multi-text').textContent=names.length===0?d.dataset.empty:(names.length<=2?names.join(', '):'Выбрано: '+names.length)};
+  multis.forEach(d=>{refresh(d);d.addEventListener('change',()=>refresh(d))});
+  document.addEventListener('click',e=>multis.forEach(d=>{if(!d.contains(e.target))d.open=false}));
+})();
+</script>
+{% endblock %}

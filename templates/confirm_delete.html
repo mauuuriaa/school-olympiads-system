@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block title %}{{ title }}{% endblock %}{% block crumb %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h2>{{ title }}</h2>
+  <p style="margin:14px 0">{{ object_text }}</p>
+  {% if blocked %}
+    <div class="alert warning">{{ blocked_text }}</div>
+    <a class="btn" href="{% url back_url %}">Назад</a>
+  {% else %}
+    <p class="sub" style="margin-bottom:18px">Это действие нельзя отменить.</p>
+    <form method="post" class="btn-row">{% csrf_token %}<button class="btn btn-danger">Удалить</button><a class="btn" href="{% url back_url %}">Отмена</a></form>
+  {% endif %}
+</div>
+{% endblock %}

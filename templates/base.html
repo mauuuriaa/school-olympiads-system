@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}СФАО{% endblock %} · СФАО</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+{% with cur=request.resolver_match.url_name|default:'' %}
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M7 18V9M12 18V6M17 18v-6"/></svg></span>
+      <span class="brand-text"><b>СФАО</b><small>АНАЛИТИКА ДОСТИЖЕНИЙ</small></span>
+    </a>
+    {% if user.is_authenticated %}
+    <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <nav class="nav">
+      <a href="{% url 'home' %}" class="{% if cur == 'home' %}active{% endif %}"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</a>
+      {% if user.profile.role == 'deputy' %}<a href="{% url 'student_list' %}" class="{% if cur|slice:':7' == 'student' %}active{% endif %}"><svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></svg>Ученики<span class="count">{{ nav_student_count }}</span></a>{% endif %}
+      <a href="{% url 'result_list' %}" class="{% if cur|slice:':6' == 'result' %}active{% endif %}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11M12 14v4M8 20h8"/></svg>Результаты</a>
+      {% if user.profile.role == 'deputy' %}<a href="{% url 'report_builder' %}" class="{% if cur|slice:':6' == 'report' %}active{% endif %}"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-5M15 17v-2"/></svg>Отчёты</a>{% endif %}
+    </nav>
+    {% endif %}
+    <span class="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>Помощь и инструкции</span>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumbs">Рабочее пространство<i>/</i><b>{% block crumb %}Главная{% endblock %}</b></div>
+      <div class="user">
+        {% if user.is_authenticated %}
+        <span class="chip-user"><svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/></svg>{{ role_label|default:user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn">Выйти</button></form>
+        {% endif %}
+      </div>
+    </header>
+    <main class="page">
+      {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endwith %}
+{% block modal %}{% endblock %}
+</body>
+</html>

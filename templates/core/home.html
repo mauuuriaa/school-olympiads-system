@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% block title %}Главная{% endblock %}{% block crumb %}Главная{% endblock %}
+{% block content %}
+<div class="head-row">
+  <h1>Аналитика олимпиад</h1>
+  <span class="year-chip"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>{{ academic_year }} учебный год</span>
+</div>
+<div class="cards">
+  {% if user.profile.role == 'deputy' %}
+  <div class="tile">
+    <h3><svg class="ico" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"/></svg>Список учеников</h3>
+    <p>Ведите реестр обучающихся: добавляйте новых и исправляйте данные.</p>
+    <a class="btn" href="{% url 'student_create' %}">Добавить ученика</a>
+  </div>
+  {% endif %}
+  <div class="tile">
+    <h3><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Результаты олимпиад</h3>
+    <p>Добавьте участие, призовое место или победу в олимпиаде.</p>
+    <a class="btn" href="{% url 'result_create' %}">Добавить результат</a>
+  </div>
+  {% if user.profile.role == 'deputy' %}
+  <div class="tile accent">
+    <h3><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-5M15 17v-2"/></svg>Аналитическая отчётность</h3>
+    <p>Соберите отчёт по предметам, классам и этапам олимпиад.</p>
+    <a class="btn btn-primary" href="{% url 'report_builder' %}"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Сформировать отчёт</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

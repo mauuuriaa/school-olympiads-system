@@ -1,0 +1,65 @@
+{% extends 'base.html' %}{% load report_tags %}{% block title %}Результаты{% endblock %}{% block crumb %}Результаты{% endblock %}
+{% block content %}
+<h1>Результаты</h1>
+<p class="sub" style="margin-bottom:22px">Сводная информация об участии учеников и достигнутых результатах</p>
+<div class="toolbar">
+  <div class="stats">
+    <div class="stat"><div class="big">{{ stats.total }}</div><small>Всего результатов</small></div>
+    <div class="stat"><div class="big">{{ stats.winners }}</div><small>Победители</small></div>
+    <div class="stat"><div class="big">{{ stats.prizes }}</div><small>Призёры</small></div>
+    <div class="stat"><div class="big">{{ stats.participants }}</div><small>Участники</small></div>
+  </div>
+  <div class="btn-row"><a class="btn btn-outline" href="{% url 'result_create' %}">+ Добавить результат</a></div>
+</div>
+<section class="card">
+  <h2>Реестр результатов</h2>
+  <form method="get" class="filters">
+    <input class="input search" name="q" value="{{ q }}" placeholder="⌕ Поиск по ученику">
+    <select class="input" name="olympiad" onchange="this.form.submit()"><option value="">Олимпиада</option>{% for o in olympiads %}<option value="{{ o.id }}" {% if selected_olympiad == o.id|stringformat:'s' %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select>
+    <select class="input" name="year" onchange="this.form.submit()"><option value="">Учебный год</option>{% for y in years %}<option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+    <select class="input" name="subject" onchange="this.form.submit()"><option value="">Предмет</option>{% for s in subjects %}<option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+    <select class="input" name="stage" onchange="this.form.submit()"><option value="">Этап олимпиады</option>{% for st in stages %}<option value="{{ st }}" {% if stage == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+    <select class="input" name="status" onchange="this.form.submit()"><option value="">Статус</option>{% for st in status_choices %}<option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+    <a class="btn" href="{% url 'result_list' %}">Сбросить</a>
+  </form>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Ученик</th><th>Класс</th><th>За класс</th><th>Олимпиада / предмет</th><th>Этап</th><th>Баллы</th><th>Результат</th><th>Наставник</th><th>Действия</th></tr></thead>
+    <tbody>
+    {% for r in results %}<tr>
+      <td>{{ r.student.full_name }}</td><td class="muted-cell">{{ r.student_class }}</td><td class="muted-cell">{{ r.olympiad_class }}</td>
+      <td>{{ r.olympiad.name }}{% if r.subject %} · {{ r.subject }}{% endif %}</td>
+      <td class="muted-cell">{{ r.stage|default:'—' }}</td><td>{{ r.score|score_fmt }}</td><td>{{ r.status }}</td><td class="muted-cell">{{ r.mentor|short_name }}</td>
+      <td class="actions"><a href="{% url 'result_update' r.pk %}">Изменить</a><span class="dot">·</span><a href="{% url 'result_delete' r.pk %}">Удалить</a></td>
+    </tr>{% empty %}<tr><td colspan="9" class="empty">Результаты не найдены</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include 'partials/_pager.html' with unit='результатов' %}
+</section>
+{% endblock %}
+{% block modal %}{% if form %}
+<div class="modal-back"><div class="modal">
+  <div class="modal-head"><h2>{% if edit %}Изменение результата{% else %}Добавить результат{% endif %}</h2><a class="close" href="{% url 'result_list' %}">×</a></div>
+  <p class="sub">{% if edit %}Учебный год результата: {{ result.academic_year }}, при правке он не меняется.{% else %}Заполните сведения об участии ученика в олимпиаде. Учебный год определяется автоматически.{% endif %}</p>
+  <form method="post">{% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert error">{{ error }}</div>{% endfor %}
+    <div class="grid2">{% include 'partials/_fields.html' %}</div>
+    <datalist id="student-list">{% for o in form.student_options %}<option value="{{ o.label }}" data-class="{{ o.school_class }}" data-grade="{{ o.grade }}">{% endfor %}</datalist>
+    <datalist id="olympiad-list">{% for n in olympiad_names %}<option value="{{ n }}">{% endfor %}</datalist>
+    <datalist id="stage-list">{% for n in stage_names %}<option value="{{ n }}">{% endfor %}</datalist>
+    <datalist id="mentor-list">{% for n in mentor_names %}<option value="{{ n }}">{% endfor %}</datalist>
+    <div class="modal-foot"><span class="note">* Обязательные поля</span>
+      <div class="btn-row"><a class="btn" href="{% url 'result_list' %}">Отмена</a><button class="btn btn-primary">{% if edit %}Сохранить{% else %}Добавить результат{% endif %}</button></div>
+    </div>
+  </form>
+<script>
+(function(){
+  const input=document.getElementById('id_student_text'); if(!input) return;
+  const data={}; document.querySelectorAll('#student-list option').forEach(o=>{data[o.value.toLowerCase()]=o.dataset});
+  const cls=document.getElementById('id_student_class'), grade=document.getElementById('id_olympiad_class');
+  // когда выбран ученик из списка, подставляем его класс (можно изменить вручную)
+  const fill=()=>{const d=data[input.value.trim().toLowerCase()]; if(!d) return; if(cls&&d.class) cls.value=d.class; if(grade&&d.grade) grade.value=d.grade};
+  input.addEventListener('input',fill); input.addEventListener('change',fill);
+})();
+</script>
+</div></div>
+{% endif %}{% endblock %}

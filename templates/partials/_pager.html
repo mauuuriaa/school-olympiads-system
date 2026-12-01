@@ -1,0 +1,10 @@
+<div class="pager">
+  <span>Показано {{ page.object_list|length }} из {{ page.paginator.count }}{% if unit %} {{ unit }}{% endif %}</span>
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="pages">
+    {% if page.has_previous %}<a href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}">‹</a>{% endif %}
+    {% for p in page_range %}{% if p == '…' %}<span>…</span>{% elif p == page.number %}<b>{{ p }}</b>{% else %}<a href="?{% if query %}{{ query }}&{% endif %}page={{ p }}">{{ p }}</a>{% endif %}{% endfor %}
+    {% if page.has_next %}<a href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">›</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>

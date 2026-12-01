@@ -1,0 +1,9 @@
+<div class="field">
+  <label>{{ f.label }}</label>
+  <details class="multi" data-empty="{{ f.empty }}">
+    <summary class="input"><span class="multi-text">{{ f.empty }}</span></summary>
+    <div class="multi-list">
+      {% for o in f.options %}<label><input type="checkbox" name="{{ f.name }}" value="{{ o.value }}" {% if o.checked %}checked{% endif %}><span>{{ o.text }}</span></label>{% empty %}<div class="none">Пока нет данных</div>{% endfor %}
+    </div>
+  </details>
+</div>
