@@ -1,0 +1,54 @@
+{% extends 'base.html' %}{% block title %}Проверка списка{% endblock %}{% block crumb %}Загрузка списка учеников{% endblock %}
+{% block content %}
+<h1>{% if plan.errors %}В файле есть ошибки{% else %}Проверьте, что изменится{% endif %}</h1>
+<p class="sub" style="margin-bottom:22px">Файл «{{ state.filename }}», строк с данными: {{ row_count }}.{% if sync %} Режим: полный список лицея.{% else %} Режим: дополнить список.{% endif %}</p>
+{% include 'students/_import_steps.html' %}
+
+{% if plan.errors %}
+<section class="card">
+  <div class="alert error">Загрузка отменена: <b>{{ plan.errors|length }}</b> {% if plan.errors|length == 1 %}ошибка{% else %}ошибок{% endif %}. В базе ничего не изменено. Исправьте файл и загрузите его снова: одна ошибка отменяет всю загрузку, чтобы в списке не оказалось его половины.</div>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:200px">Где</th><th>Что не так</th></tr></thead>
+    <tbody>{% for e in errors %}<tr><td>{{ e.loc }}</td><td style="white-space:normal">{{ e.text }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if more_errors %}<p class="sub" style="margin-top:12px">…и ещё {{ more_errors }}. Исправьте эти и загрузите файл снова: система покажет остальные.</p>{% endif %}
+  <div class="modal-foot"><a class="btn" href="{% url 'student_import_mapping' %}">Изменить столбцы</a>
+    <div class="btn-row"><form method="post" action="{% url 'student_import_cancel' %}">{% csrf_token %}<button class="btn">Отменить загрузку</button></form><a class="btn btn-primary" href="{% url 'student_import' %}">Загрузить другой файл</a></div></div>
+</section>
+{% else %}
+<section class="card">
+  <div class="stats summary">
+    <div class="stat"><div class="big">{{ plan.new|length }}</div><small>будет добавлено</small></div>
+    <div class="stat"><div class="big">{{ plan.updates|length }}</div><small>изменится класс</small></div>
+    <div class="stat"><div class="big">{{ plan.unchanged }}</div><small>без изменений</small></div>
+    {% if sync %}
+    <div class="stat"><div class="big">{{ plan.graduates|length }}</div><small>станут выпускниками</small></div>
+    <div class="stat"><div class="big">{{ plan.left|length }}</div><small>станут выбывшими</small></div>
+    {% endif %}
+  </div>
+
+  {% if many_leaving %}<div class="alert warning" style="margin-top:18px">Из {{ studying }} обучающихся со статусом «учится» без места в списке остаётся {{ leaving }}. Если в файле должен быть весь лицей, проверьте, что загружен полный список, а не одна параллель.</div>{% endif %}
+  {% if not plan.changes %}<div class="alert success" style="margin-top:18px">Список уже совпадает с файлом, менять нечего.</div>{% endif %}
+
+  {% if plan.new %}<details class="detail"><summary>Кто будет добавлен ({{ plan.new|length }})</summary>
+    <ul>{% for r in new_names %}<li>{{ r.surname }} {{ r.first_name }} {{ r.patronymic }} · {{ r.school_class }}</li>{% endfor %}</ul>
+    {% if plan.new|length > new_names|length %}<p class="sub">Показаны первые {{ new_names|length }}.</p>{% endif %}</details>{% endif %}
+  {% if plan.updates %}<details class="detail"><summary>У кого изменится класс ({{ plan.updates|length }})</summary>
+    <ul>{% for s, old, new in update_rows %}<li>{{ s.full_name }}: {{ old }} → {{ new }}</li>{% endfor %}</ul>
+    {% if plan.updates|length > update_rows|length %}<p class="sub">Показаны первые {{ update_rows|length }}.</p>{% endif %}</details>{% endif %}
+  {% if plan.graduates %}<details class="detail"><summary>Кто станет выпускником ({{ plan.graduates|length }})</summary>
+    <ul>{% for s in graduate_names %}<li>{{ s.full_name }} · {{ s.school_class }}</li>{% endfor %}</ul>
+    {% if plan.graduates|length > graduate_names|length %}<p class="sub">Показаны первые {{ graduate_names|length }}.</p>{% endif %}</details>{% endif %}
+  {% if plan.left %}<details class="detail"><summary>Кто станет выбывшим ({{ plan.left|length }})</summary>
+    <ul>{% for s in left_names %}<li>{{ s.full_name }} · {{ s.school_class }}</li>{% endfor %}</ul>
+    {% if plan.left|length > left_names|length %}<p class="sub">Показаны первые {{ left_names|length }}.</p>{% endif %}</details>{% endif %}
+
+  <p class="sub" style="margin-top:20px">Применённую загрузку отменить нельзя. Результаты прошлых лет не меняются: класс и учебный год записаны в самом результате. Записи не удаляются.</p>
+  <div class="modal-foot"><a class="btn" href="{% url 'student_import_mapping' %}">Назад</a>
+    <div class="btn-row">
+      <form method="post" action="{% url 'student_import_cancel' %}">{% csrf_token %}<button class="btn">Отменить</button></form>
+      {% if plan.changes %}<form method="post" action="{% url 'student_import_apply' %}">{% csrf_token %}<button class="btn btn-primary">Применить загрузку</button></form>{% endif %}
+    </div></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% block title %}Загрузка списка{% endblock %}{% block crumb %}Загрузка списка учеников{% endblock %}
+{% block content %}
+<h1>Загрузить список учеников</h1>
+<p class="sub" style="margin-bottom:22px">Добавьте обучающихся из файла Excel или CSV. Пока вы не нажали «Применить», в базе ничего не меняется.</p>
+{% include 'students/_import_steps.html' %}
+<form method="post" enctype="multipart/form-data" class="card import-card">{% csrf_token %}
+  <div class="field">
+    <label for="{{ form.file.id_for_label }}">Файл со списком</label>
+    <input class="input file" type="file" name="file" id="{{ form.file.id_for_label }}" accept=".xlsx,.csv" required>
+    <div class="hint">Excel (.xlsx) или CSV, до 10 МБ. Первая строка — названия столбцов. Нужны фамилия, имя и класс с буквой; отчество необязательно. Столбцы вы сопоставите на следующем шаге.</div>
+    {% for error in form.file.errors %}<div class="err">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="field" style="margin-top:22px">
+    <label>Что сделать со списком</label>
+    <div class="radio-cards">
+      {% for radio in form.mode %}
+      <label class="radio-card">{{ radio.tag }}<span><b>{{ radio.choice_label }}</b>
+        <small>{% if radio.data.value == 'add' %}Новые ученики добавятся, у найденных обновится класс. Остальные ученики в базе не изменятся. Подходит, чтобы добавить поступивших или поправить классы.{% else %}Новые добавятся, у найденных обновится класс. Ученики со статусом «учится», которых нет в файле, станут выпускниками (если были в 11 классе) или выбывшими. Нужен, когда в файле весь лицей: при вводе системы и каждый август.{% endif %}</small></span></label>
+      {% endfor %}
+    </div>
+    {% for error in form.mode.errors %}<div class="err">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="modal-foot">
+    <span class="note">В файле не больше {{ max_rows }} строк.</span>
+    <div class="btn-row"><a class="btn" href="{% url 'student_list' %}">Отмена</a><button class="btn btn-primary">Дальше: столбцы</button></div>
+  </div>
+</form>
+{% endblock %}

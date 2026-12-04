@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Столбцы файла{% endblock %}{% block crumb %}Загрузка списка учеников{% endblock %}
+{% block content %}
+<h1>Что в каких столбцах</h1>
+<p class="sub" style="margin-bottom:22px">Файл «{{ state.filename }}», строк с данными: {{ row_count }}. Проверьте, что система правильно поняла столбцы, а лишние отметьте «Не загружать».</p>
+{% include 'students/_import_steps.html' %}
+<form method="post" class="card">{% csrf_token %}
+  {% if errors %}<div class="alert error">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Столбец в файле</th><th>Пример значения</th><th style="width:320px">Что это</th></tr></thead>
+    <tbody>
+    {% for c in columns %}<tr>
+      <td>{{ c.header }}</td><td class="muted-cell">{{ c.example|default:'—' }}</td>
+      <td><select class="input" name="map_{{ c.index }}">
+        <option value="" {% if not c.selected %}selected{% endif %}>Выберите…</option>
+        {% for key, label in targets %}<option value="{{ key }}" {% if c.selected == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        <option value="{{ skip }}" {% if c.selected == skip %}selected{% endif %}>Не загружать</option>
+      </select></td>
+    </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="sub" style="margin-top:14px">Продолжить можно, когда выбрано значение для каждого столбца. Нужны фамилия, имя и класс с буквой.</p>
+  <div class="modal-foot">
+    <a class="btn" href="{% url 'student_import' %}">Назад</a>
+    <button class="btn btn-primary">Дальше: проверить файл</button>
+  </div>
+</form>
+{% endblock %}

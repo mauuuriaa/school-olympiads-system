@@ -4,7 +4,7 @@
 <p class="sub" style="margin-bottom:22px">Единый реестр обучающихся и сведения об их участии в олимпиадах</p>
 <div class="toolbar">
   <div class="stat"><div class="big">{{ total }}</div><small>обучающихся в реестре</small></div>
-  <div class="btn-row"><a class="btn btn-outline" href="{% url 'student_create' %}">+ Добавить ученика</a></div>
+  <div class="btn-row"><a class="btn" href="{% url 'student_import' %}">Загрузить списком</a><a class="btn btn-outline" href="{% url 'student_create' %}">+ Добавить ученика</a></div>
 </div>
 <section class="card">
   <h2>Список учеников</h2>

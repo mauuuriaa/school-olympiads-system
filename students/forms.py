@@ -1,5 +1,7 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from core.classes import GRADES, LETTERS, class_label, clean_name, parse_class
+from . import importer
 from .models import Student
 
 
@@ -53,3 +55,18 @@ class StudentEditForm(StudentFormBase):
     class Meta:
         model = Student
         fields = ['surname', 'first_name', 'patronymic', 'status']
+
+class StudentImportUploadForm(forms.Form):
+    """Шаг 1 загрузки списка: файл и режим."""
+    file = forms.FileField(label='Файл со списком')
+    mode = forms.ChoiceField(label='Что сделать со списком', choices=importer.MODES, initial=importer.MODE_ADD, widget=forms.RadioSelect)
+
+    def clean_file(self):
+        uploaded = self.cleaned_data['file']
+        try:
+            importer.check_file_name(uploaded.name)
+        except importer.ImportFileError as exc:
+            raise ValidationError(str(exc))
+        if uploaded.size > importer.MAX_FILE_SIZE:
+            raise ValidationError('Файл больше 10 МБ.')
+        return uploaded
