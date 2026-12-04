@@ -20,10 +20,34 @@
   </div>
   <div id="column-inputs">{% for key in selected %}<input type="hidden" name="columns" value="{{ key }}">{% endfor %}</div>
 
+  <h3>3. Как показать результаты</h3>
+  <p class="sub" style="margin-bottom:12px">Сначала можно разделить строки на группы (например, по предметам), а затем выбрать порядок внутри каждой группы. Строки без предмета, наставника, балла или этапа всегда стоят в конце.</p>
+  <div class="grid3">
+    <div class="field">
+      <label for="id_group">Разделить на группы по</label>
+      <select class="input" id="id_group" name="group">
+        <option value="">Не делить на группы</option>
+        {% for key, title in group_options %}<option value="{{ key }}" {% if opts.group == key %}selected{% endif %}>{{ title }}</option>{% endfor %}
+      </select>
+      <label class="check-inline" id="headers-label"><input type="checkbox" name="headers" value="1" id="id_headers" {% if opts.headers or not run %}checked{% endif %}> Подписать каждую группу заголовком</label>
+    </div>
+    <div class="field">
+      <label for="id_sort">{% if opts.group %}Внутри группы сортировать по{% else %}Сортировать по{% endif %}</label>
+      <select class="input" id="id_sort" name="sort">
+        {% for key, label, hint, rev_hint in sort_options %}<option value="{{ key }}" data-hint="{{ hint }}" data-rev="{{ rev_hint }}" {% if opts.sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <div class="hint" id="sort-hint">{{ sort_hint }}</div>
+    </div>
+    <div class="field">
+      <label>Направление</label>
+      <label class="check-inline"><input type="checkbox" name="reverse" value="1" id="id_reverse" {% if opts.reverse %}checked{% endif %}> Обратный порядок</label>
+      <div class="hint">Без галочки порядок такой, как описан под полем «Сортировать по».</div>
+    </div>
+  </div>
+
   <div class="btn-row" style="margin-top:26px">
     <button class="btn btn-primary" name="run" value="1">Сформировать отчёт</button>
     <a class="btn" href="{% url 'report_builder' %}">Сбросить параметры</a>
-    <span class="sub">Строки идут по классам (5 А, 5 Б … 11 Е), внутри класса — по алфавиту.</span>
   </div>
 </form>
 
@@ -32,11 +56,11 @@
   <div class="row-head"><h2>Пример отчёта</h2><button class="btn btn-outline" type="submit" form="report-form" formaction="{% url 'report_excel' %}">Выгрузить в Excel</button></div>
   <div class="preview-title">Список результатов</div>
   <p class="sub">{{ summary }}</p>
-  <span class="preview-meta">Одна строка — один результат · столбцов: {{ selected|length }} · по классам, внутри класса по алфавиту</span>
+  <span class="preview-meta">Одна строка — один результат · столбцов: {{ selected|length }} · {{ order_text }}</span>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr>{% for key in selected %}<th>{{ columns|get_item:key }}</th>{% endfor %}</tr></thead>
     <tbody>
-    {% for r in rows %}{% with rn=page.start_index|add:forloop.counter0 %}<tr>{% for key in selected %}<td>{% if key == 'number' %}{{ rn }}{% elif key == 'student' %}{{ r.student.full_name }}{% elif key == 'student_class' %}{{ r.student_class }}{% elif key == 'olympiad_class' %}{{ r.olympiad_class }}{% elif key == 'olympiad' %}{{ r.olympiad.name }}{% elif key == 'subject' %}{{ r.subject|default:'Без предмета' }}{% elif key == 'stage' %}{{ r.stage|default:'—' }}{% elif key == 'score' %}{{ r.score|score_fmt }}{% elif key == 'status' %}{{ r.status }}{% elif key == 'mentor' %}{{ r.mentor|short_name }}{% elif key == 'academic_year' %}{{ r.academic_year }}{% endif %}</td>{% endfor %}</tr>{% endwith %}
+    {% for row in rows %}{% if row.header %}<tr class="group-row"><td colspan="{{ selected|length }}">{{ row.header }}</td></tr>{% else %}<tr>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>{% endif %}
     {% empty %}<tr><td colspan="{{ selected|length|default:1 }}" class="empty">По выбранным условиям результатов нет</td></tr>{% endfor %}
     </tbody>
   </table></div>
@@ -59,6 +83,12 @@
     if(cb.checked)add(key);else store.querySelectorAll('input').forEach(i=>{if(i.value===key)i.remove()});render()});
   document.getElementById('select-all').addEventListener('click',()=>{box.querySelectorAll('input').forEach(i=>add(i.dataset.key));render()});
   render();
+  // подсказка о порядке сортировки и заголовки групп
+  const sortSel=document.getElementById('id_sort'), rev=document.getElementById('id_reverse'), hint=document.getElementById('sort-hint');
+  const group=document.getElementById('id_group'), headers=document.getElementById('id_headers'), headersLabel=document.getElementById('headers-label');
+  const orderUi=()=>{const o=sortSel.options[sortSel.selectedIndex]; hint.textContent=rev.checked?o.dataset.rev:o.dataset.hint;
+    headers.disabled=!group.value; headersLabel.classList.toggle('off',!group.value)};
+  sortSel.addEventListener('change',orderUi); rev.addEventListener('change',orderUi); group.addEventListener('change',orderUi); orderUi();
   // выпадающие списки с несколькими значениями: в строке показываем, что отмечено
   const multis=document.querySelectorAll('details.multi');
   const refresh=d=>{const names=[...d.querySelectorAll('input:checked')].map(i=>i.nextElementSibling.textContent);

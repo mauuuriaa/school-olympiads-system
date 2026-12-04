@@ -133,3 +133,53 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:30px;backgrou
 .multi-list input{accent-color:var(--primary);width:15px;height:15px}
 .multi-list .none{color:var(--muted);font-size:12px;padding:6px 8px}
 .link-btn{white-space:nowrap}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px}
+@media (max-width:1100px){.grid3{grid-template-columns:1fr}}
+.check-inline{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:400;cursor:pointer}
+.field label.check-inline{display:flex;font-weight:400;margin-bottom:0}
+.check-inline input{accent-color:var(--primary);width:16px;height:16px}
+.check-inline.off{color:var(--muted);cursor:default}
+.tbl tr.group-row td{background:var(--soft);color:var(--primary);font-weight:600;font-size:13px;padding:10px 14px}
+.import-steps{display:flex;gap:10px;list-style:none;margin:0 0 18px;padding:0}
+.import-steps li{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 6px;border-radius:17px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:500}
+.import-steps li span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--head);font-size:12px;font-weight:700}
+.import-steps li.now{border-color:var(--primary);color:var(--primary);background:var(--soft)}
+.import-steps li.now span,.import-steps li.done span{background:var(--primary);color:#fff}
+.import-steps li.done{color:var(--ink)}
+.import-card{max-width:760px}
+.input.file{height:auto;padding:9px 12px}
+.radio-cards{display:flex;flex-direction:column;gap:10px}
+.field .radio-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:400;margin:0}
+.radio-card input{accent-color:var(--primary);margin-top:3px;width:16px;height:16px;flex:none}
+.radio-card:has(input:checked){border-color:var(--primary);background:var(--soft)}
+.radio-card b{display:block;font-size:14px;margin-bottom:4px}
+.radio-card small{display:block;color:var(--muted);font-size:12px;line-height:1.45}
+.summary{flex-wrap:wrap}
+.detail{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.detail summary{cursor:pointer;font-weight:600;font-size:13px}
+.detail ul{margin:12px 0 4px;padding-left:18px;max-height:260px;overflow:auto;font-size:13px;line-height:1.8}
+.card.flush{padding:0;overflow:hidden}
+.card.flush .tbl th{border-radius:0;padding:14px 10px}
+.card.flush .tbl td{padding:16px 10px}
+.card.flush .tbl th:first-child,.card.flush .tbl td:first-child{padding-left:20px}
+.card.flush .tbl th:last-child,.card.flush .tbl td:last-child{padding-right:20px}
+.card.flush .tbl tbody tr:last-child td{border-bottom:0}
+.tbl .right{text-align:right}
+.card-foot{display:flex;justify-content:space-between;gap:16px;padding:14px 24px;border-top:1px solid var(--line);background:#FAFCFC;font-size:12px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.on{background:var(--soft);color:var(--primary)}
+.pill.off{background:var(--head);color:var(--muted)}
+.btn-danger-outline{border-color:#E3B8B1;color:var(--danger);height:34px;padding:0 12px}
+.btn-danger-outline:hover{background:#FCEDEA;border-color:var(--danger);color:var(--danger)}
+.modal.xs{max-width:460px}
+.modal.xs .modal-head h2{font-size:22px}
+.account-box{background:var(--bg);border-radius:10px;padding:12px 16px}
+.account-box b,.account-box span{display:block}
+.account-box span{color:var(--muted);font-size:13px;margin-top:2px}
+.info-box{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:14px 16px;border-radius:10px;background:var(--soft);border:1px solid var(--soft-line);color:var(--primary)}
+.info-box .ico{margin-top:2px}
+.info-box b{display:block;font-size:13px}
+.info-box span{display:block;font-size:13px;color:#2D5B53;margin-top:2px}
+.stack .field .input{width:100%}
+.modal.xs .field .req{display:none}
