@@ -121,6 +121,7 @@ def read_table(uploaded):
     rows = [{'loc': loc, 'cells': (cells + [''] * width)[:width]} for loc, cells in records]
     keep = [i for i in range(width) if headers[i] or any(r['cells'][i] for r in rows)]   # пустые столбцы без названия отбрасываем
     return {
+        'sheet': (sheets[0][0] or '') if not many else f'листов: {len(sheets)}',
         'headers': [headers[i] or f'Столбец {i + 1}' for i in keep],
         'examples': [next((r['cells'][i] for r in rows if r['cells'][i]), '') for i in keep],
         'rows': [{'loc': r['loc'], 'cells': [r['cells'][i] for i in keep]} for r in rows],
@@ -166,6 +167,10 @@ def suggest_mapping(headers):
             target = ''            # одно поле — один столбец: второй такой столбец пользователь определит сам
         used.add(target)
         mapping.append(target)
+    # «класс с буквой» уже есть — отдельные число и букву не предлагаем; так же с ФИО одним столбцом
+    for conflict, parts in (('class', ('grade', 'letter')), ('fio', ('surname', 'first_name', 'patronymic'))):
+        if conflict in mapping:
+            mapping = ['' if t in parts else t for t in mapping]
     return mapping
 
 

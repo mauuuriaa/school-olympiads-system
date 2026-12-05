@@ -140,16 +140,8 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:30px;backgrou
 .check-inline input{accent-color:var(--primary);width:16px;height:16px}
 .check-inline.off{color:var(--muted);cursor:default}
 .tbl tr.group-row td{background:var(--soft);color:var(--primary);font-weight:600;font-size:13px;padding:10px 14px}
-.import-steps{display:flex;gap:10px;list-style:none;margin:0 0 18px;padding:0}
-.import-steps li{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px 0 6px;border-radius:17px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:500}
-.import-steps li span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--head);font-size:12px;font-weight:700}
-.import-steps li.now{border-color:var(--primary);color:var(--primary);background:var(--soft)}
-.import-steps li.now span,.import-steps li.done span{background:var(--primary);color:#fff}
-.import-steps li.done{color:var(--ink)}
-.import-card{max-width:760px}
-.input.file{height:auto;padding:9px 12px}
 .radio-cards{display:flex;flex-direction:column;gap:10px}
-.field .radio-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:400;margin:0}
+.radio-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:400;margin:0}
 .radio-card input{accent-color:var(--primary);margin-top:3px;width:16px;height:16px;flex:none}
 .radio-card:has(input:checked){border-color:var(--primary);background:var(--soft)}
 .radio-card b{display:block;font-size:14px;margin-bottom:4px}
@@ -183,3 +175,37 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:30px;backgrou
 .info-box span{display:block;font-size:13px;color:#2D5B53;margin-top:2px}
 .stack .field .input{width:100%}
 .modal.xs .field .req{display:none}
+.modal.mid{max-width:860px}
+.modal.wide{max-width:1060px}
+.mstepper{display:flex;gap:12px;align-items:center;margin:0 0 22px;font-size:13px;font-weight:500;color:var(--muted)}
+.mstepper i{font-style:normal;color:var(--muted)}
+.mstepper .done,.mstepper .now{color:var(--primary);font-weight:600}
+.mh{font-size:18px;margin:0 0 14px}
+.drop{background:#F4F7F7;border:1px solid var(--line);border-radius:10px;padding:26px 28px}
+.drop b{display:block;font-size:16px;font-weight:500}
+.drop p{color:var(--muted);margin:10px 0 22px}
+.drop small{display:block;color:var(--muted);font-size:12px;margin-top:14px}
+.drop .err{margin-top:8px;font-size:13px;color:var(--danger)}
+.radio-cards.compact{margin-top:16px}
+.radio-cards.compact .radio-card{padding:11px 14px}
+.tip{margin-top:16px;padding:14px 16px;border-radius:8px;background:var(--soft);color:var(--primary)}
+.tip b{display:block;font-size:13px}
+.tip span{display:block;font-size:13px;margin-top:3px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin:28px -32px -28px;padding:20px 32px}
+.mfoot form{margin:0}
+.btn:disabled{background:#E3E9EC;border-color:#E3E9EC;color:#8A99A1;cursor:not-allowed}
+.fileinfo,.done-file{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#F4F7F9;margin-bottom:16px}
+.fileinfo span,.done-file span{color:var(--muted);font-size:13px}
+.done-file{background:#fff;border:0;padding:0;margin-top:22px;flex-direction:column;align-items:flex-start;gap:6px}
+.banner{padding:14px 16px;border-radius:8px;font-size:14px;margin-bottom:16px}
+.banner.ok{background:var(--soft);color:var(--primary)}
+.banner.warn{background:#FFF6E0;color:#7A5A06}
+.maptable{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.maprow{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:16px;align-items:center;padding:6px 16px;border-top:1px solid var(--line);font-size:14px}
+.maprow.head{background:var(--head);border-top:0;padding:12px 16px;font-size:12px;font-weight:600;color:var(--muted)}
+.maprow .input{height:38px}
+.maprow .input.unset{border-color:#E0B857;background-color:#FFFCF3}
+.errlist{max-height:300px;overflow:auto}
+.done-box{background:var(--soft);border-radius:10px;padding:24px 26px}
+.done-box h3{font-size:26px;color:var(--primary);margin:0 0 12px}
+.done-box p{margin:0;color:var(--primary);font-size:15px}

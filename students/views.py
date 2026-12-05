@@ -92,6 +92,7 @@ def student_delete(request, pk):
 # --------------------------------------------------------------------------- загрузка списка файлом
 
 SESSION_KEY = 'student_import'
+RESULT_KEY = 'student_import_result'
 SHOWN_ERRORS = 200     # столько ошибок показываем на экране; остальные — числом
 SHOWN_NAMES = 300
 
@@ -103,6 +104,11 @@ def _import_state(request):
 def _import_missing(request):
     messages.error(request, 'Загрузка не начата или устарела. Выберите файл ещё раз.')
     return redirect('student_import')
+
+
+def _import_page(request, step, **extra):
+    """Загрузка открывается окном поверх списка учеников, как в макете."""
+    return render(request, 'students/list.html', {**_list_context(request), 'import_step': step, **extra})
 
 
 @login_required
@@ -125,7 +131,7 @@ def student_import(request):
     else:
         request.session.pop(SESSION_KEY, None)    # новая загрузка начинается с чистого листа
         form = StudentImportUploadForm()
-    return render(request, 'students/import_upload.html', {'form': form, 'step': 1, 'max_rows': importer.MAX_ROWS})
+    return _import_page(request, 1, upload_form=form, max_rows=importer.MAX_ROWS)
 
 
 @login_required
@@ -146,16 +152,14 @@ def student_import_mapping(request):
             return redirect('student_import_preview')
     columns = [{'index': i, 'header': h, 'example': e, 'selected': m}
                for i, (h, e, m) in enumerate(zip(table['headers'], table['examples'], mapping))]
-    return render(request, 'students/import_mapping.html', {
-        'step': 2, 'state': state, 'columns': columns, 'targets': importer.TARGETS, 'skip': importer.SKIP,
-        'errors': errors, 'row_count': len(table['rows']),
-    })
+    return _import_page(request, 2, state=state, columns=columns, targets=importer.TARGETS, skip=importer.SKIP, errors=errors,
+                        row_count=len(table['rows']), column_count=len(columns), mapped_count=sum(1 for m in mapping if m))
 
 
 @login_required
 @role_required(UserProfile.DEPUTY)
 def student_import_preview(request):
-    """Шаг 3. Проверка файла и сводка. В базе ничего не меняется."""
+    """Шаг 3. Проверка файла и подтверждение. В базе ничего не меняется."""
     state = _import_state(request)
     if not state:
         return _import_missing(request)
@@ -165,15 +169,14 @@ def student_import_preview(request):
     plan = importer.run_import(table, mapping, state['mode'])
     studying = Student.objects.filter(status=Student.STUDIES).count()
     leaving = len(plan.graduates) + len(plan.left)
-    return render(request, 'students/import_preview.html', {
-        'step': 3, 'state': state, 'plan': plan, 'row_count': len(table['rows']),
-        'errors': plan.errors[:SHOWN_ERRORS], 'more_errors': max(0, len(plan.errors) - SHOWN_ERRORS),
-        'sync': state['mode'] == importer.MODE_SYNC, 'studying': studying, 'leaving': leaving,
-        # если в «полном» списке не хватает почти половины лицея, скорее всего, загружен не тот файл
-        'many_leaving': leaving > 0 and leaving * 10 >= studying * 3,
-        'new_names': plan.new[:SHOWN_NAMES], 'update_rows': plan.updates[:SHOWN_NAMES],
-        'graduate_names': plan.graduates[:SHOWN_NAMES], 'left_names': plan.left[:SHOWN_NAMES],
-    })
+    return _import_page(
+        request, 3, state=state, plan=plan, row_count=len(table['rows']), column_count=len(table['headers']),
+        errors=plan.errors[:SHOWN_ERRORS], more_errors=max(0, len(plan.errors) - SHOWN_ERRORS),
+        sync=state['mode'] == importer.MODE_SYNC, studying=studying, leaving=leaving,
+        # если в «полном» списке не хватает почти трети лицея, скорее всего, загружен не тот файл
+        many_leaving=leaving > 0 and leaving * 10 >= studying * 3,
+        new_names=plan.new[:SHOWN_NAMES], update_rows=plan.updates[:SHOWN_NAMES],
+        graduate_names=plan.graduates[:SHOWN_NAMES], left_names=plan.left[:SHOWN_NAMES])
 
 
 @login_required
@@ -197,11 +200,22 @@ def student_import_apply(request):
     request.session.pop(SESSION_KEY, None)
     log_event(request, 'students_import', file=state['filename'], mode=state['mode'], new=len(plan.new), class_changed=len(plan.updates),
               graduates=len(plan.graduates), left=len(plan.left))
-    text = f'Список загружен: добавлено {len(plan.new)}, изменён класс у {len(plan.updates)}'
-    if state['mode'] == importer.MODE_SYNC:
-        text += f', выпускников {len(plan.graduates)}, выбыло {len(plan.left)}'
-    messages.success(request, text + '.')
-    return redirect('student_list')
+    request.session[RESULT_KEY] = {
+        'filename': state['filename'], 'sheet': state['table'].get('sheet', ''), 'columns': len(state['table']['headers']),
+        'sync': state['mode'] == importer.MODE_SYNC, 'new': len(plan.new), 'updated': len(plan.updates),
+        'unchanged': plan.unchanged, 'graduates': len(plan.graduates), 'left': len(plan.left),
+    }
+    return redirect('student_import_done')
+
+
+@login_required
+@role_required(UserProfile.DEPUTY)
+def student_import_done(request):
+    """Экран «Загрузка завершена»; показывается один раз, обновление страницы ведёт к списку."""
+    result = request.session.pop(RESULT_KEY, None)
+    if not result:
+        return redirect('student_list')
+    return _import_page(request, 4, result=result)
 
 
 @login_required

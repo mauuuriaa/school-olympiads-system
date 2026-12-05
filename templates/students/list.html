@@ -24,7 +24,7 @@
   {% include 'partials/_pager.html' %}
 </section>
 {% endblock %}
-{% block modal %}{% if form %}
+{% block modal %}{% if import_step %}{% include 'students/_import_modal.html' %}{% endif %}{% if form %}
 <div class="modal-back"><div class="modal sm">
   <div class="modal-head"><h2>{% if edit %}Изменение обучающегося{% else %}Добавление обучающегося{% endif %}</h2><a class="close" href="{% url 'student_list' %}">×</a></div>
   <p class="sub">{% if edit %}Исправьте ФИО, смените класс или поставьте статус «Выбыл». Результаты прошлых лет не меняются: класс записан в самом результате.{% else %}Новый обучающийся автоматически получает статус «Учится».{% endif %}</p>

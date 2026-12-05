@@ -1,0 +1,104 @@
+{% load students_tags %}
+<div class="modal-back"><div class="modal {% if import_step == 2 %}wide{% elif import_step == 3 %}mid{% endif %}">
+  <div class="modal-head">
+    <h2>{% if import_step == 1 %}Загрузить список учеников{% elif import_step == 2 %}Сопоставьте колонки{% elif import_step == 3 %}{% if plan.errors %}В файле есть ошибки{% else %}Подтвердите загрузку{% endif %}{% else %}Загрузка завершена{% endif %}</h2>
+    <a class="close" href="{% url 'student_list' %}" aria-label="Закрыть">×</a>
+  </div>
+  <p class="sub">{% if import_step == 1 %}Импорт из таблицы Excel или CSV с названиями колонок в первой строке.{% elif import_step == 2 %}Первая строка файла используется как заголовки и не будет загружена как ученик.{% elif import_step == 3 %}{% if plan.errors %}Исправьте файл и загрузите его снова: в базе ничего не изменено.{% else %}Пока вы не нажали «Применить загрузку», в базе ничего не меняется.{% endif %}{% endif %}</p>
+
+  <div class="mstepper">
+    <span class="{% if import_step > 1 %}done{% else %}now{% endif %}">{% if import_step > 1 %}✓{% else %}1{% endif %} Файл</span><i>/</i>
+    <span class="{% if import_step > 2 %}done{% elif import_step == 2 %}now{% endif %}">{% if import_step > 2 %}✓{% else %}2{% endif %} Колонки</span><i>/</i>
+    <span class="{% if import_step > 3 %}done{% elif import_step == 3 %}now{% endif %}">{% if import_step > 3 %}✓{% else %}3{% endif %} Подтверждение</span>
+  </div>
+
+  {% if import_step == 1 %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <h3 class="mh">Выберите файл с компьютера</h3>
+    <div class="drop">
+      <b>Загрузите таблицу со списком учеников</b>
+      <p>Система прочитает первую строку и предложит соответствия колонок.</p>
+      <label for="import-file" class="btn btn-primary">Выбрать файл с компьютера</label>
+      <input type="file" name="file" id="import-file" accept=".xlsx,.csv" hidden>
+      <small><span id="file-name">XLSX или CSV · до 10 МБ</span></small>
+      {% for error in upload_form.file.errors %}<div class="err">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="radio-cards compact">
+      {% for radio in upload_form.mode %}
+      <label class="radio-card">{{ radio.tag }}<span><b>{{ radio.choice_label }}</b>
+        <small>{% if radio.data.value == 'add' %}Новые добавятся, у найденных обновится класс, остальные не изменятся.{% else %}Дополнительно: кого нет в файле, станет выпускником (11 класс) или выбывшим. Для списка всего лицея.{% endif %}</small></span></label>
+      {% endfor %}
+    </div>
+    <div class="tip"><b>Не нужно переименовывать колонки заранее</b><span>Неопределённые поля можно будет выбрать вручную на следующем шаге. Нужны фамилия, имя и класс с буквой.</span></div>
+    <div class="mfoot"><a class="btn" href="{% url 'student_list' %}">Отмена</a><button class="btn btn-primary" id="import-go" disabled>Продолжить</button></div>
+  </form>
+  <script>
+  (function(){const f=document.getElementById('import-file'),n=document.getElementById('file-name'),g=document.getElementById('import-go');
+    f.addEventListener('change',()=>{n.textContent=f.files.length?f.files[0].name:'XLSX или CSV · до 10 МБ';g.disabled=!f.files.length});})();
+  </script>
+
+  {% elif import_step == 2 %}
+  <form method="post">{% csrf_token %}
+    <div class="fileinfo"><b>{{ state.filename }}</b><span>{{ row_count }} {{ row_count|ru_plural:"строка,строки,строк" }} данных · {{ column_count }} {{ column_count|ru_plural:"колонка,колонки,колонок" }}{% if state.table.sheet %} · {% if state.table.sheet|slice:":6" == "листов" %}{{ state.table.sheet }}{% else %}Лист «{{ state.table.sheet }}»{% endif %}{% endif %}</span></div>
+    <div class="banner {% if mapped_count == column_count %}ok{% else %}warn{% endif %}" id="map-banner">Определено <span id="mapped">{{ mapped_count }}</span> из {{ column_count }} колонок.</div>
+    {% for e in errors %}<div class="alert error">{{ e }}</div>{% endfor %}
+    <div class="maptable">
+      <div class="maprow head"><span>Колонка в файле</span><span>Пример из файла</span><span>Поле в системе</span></div>
+      {% for c in columns %}<div class="maprow">
+        <span>{{ c.header }}</span><span class="muted-cell">{{ c.example|default:'—' }}</span>
+        <select class="input {% if not c.selected %}unset{% endif %}" name="map_{{ c.index }}">
+          <option value="" {% if not c.selected %}selected{% endif %}></option>
+          {% for key, label in targets %}<option value="{{ key }}" {% if c.selected == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          <option value="{{ skip }}" {% if c.selected == skip %}selected{% endif %}>Не загружать</option>
+        </select></div>{% endfor %}
+    </div>
+    <p class="sub" style="margin-top:16px">Пустые поля не сопоставлены — выберите значение в выпадающем списке.<br>Для ненужной колонки можно выбрать «Не загружать».</p>
+    <div class="mfoot"><a class="btn" href="{% url 'student_import' %}">Назад</a><button class="btn btn-primary" id="map-go" {% if mapped_count != column_count %}disabled{% endif %}>Продолжить</button></div>
+  </form>
+  <script>
+  (function(){const sels=[...document.querySelectorAll('select[name^=map_]')],b=document.getElementById('map-banner'),m=document.getElementById('mapped'),g=document.getElementById('map-go');
+    const upd=()=>{const n=sels.filter(s=>s.value).length;sels.forEach(s=>s.classList.toggle('unset',!s.value));m.textContent=n;
+      b.className='banner '+(n===sels.length?'ok':'warn');g.disabled=n!==sels.length};
+    sels.forEach(s=>s.addEventListener('change',upd));})();
+  </script>
+
+  {% elif import_step == 3 %}
+  <div class="fileinfo"><b>{{ state.filename }}</b><span>{{ row_count }} {{ row_count|ru_plural:"строка,строки,строк" }} данных · {% if sync %}полный список лицея{% else %}дополнить список{% endif %}</span></div>
+  {% if plan.errors %}
+    <div class="alert error"><b>{{ plan.errors|length }}</b> {{ plan.errors|length|ru_plural:"ошибка,ошибки,ошибок" }}. Одна ошибка отменяет всю загрузку, чтобы в списке не оказалось его половины.</div>
+    <div class="errlist"><table class="tbl">
+      <thead><tr><th style="width:190px">Где</th><th>Что не так</th></tr></thead>
+      <tbody>{% for e in errors %}<tr><td>{{ e.loc }}</td><td style="white-space:normal">{{ e.text }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if more_errors %}<p class="sub" style="margin-top:12px">…и ещё {{ more_errors }}. Исправьте эти и загрузите файл снова: система покажет остальные.</p>{% endif %}
+    <div class="mfoot"><a class="btn" href="{% url 'student_import_mapping' %}">Изменить колонки</a>
+      <div class="btn-row"><form method="post" action="{% url 'student_import_cancel' %}">{% csrf_token %}<button class="btn">Отменить загрузку</button></form><a class="btn btn-primary" href="{% url 'student_import' %}">Загрузить другой файл</a></div></div>
+  {% else %}
+    <div class="stats summary">
+      <div class="stat"><div class="big">{{ plan.new|length }}</div><small>будет добавлено</small></div>
+      <div class="stat"><div class="big">{{ plan.updates|length }}</div><small>изменится класс</small></div>
+      <div class="stat"><div class="big">{{ plan.unchanged }}</div><small>без изменений</small></div>
+      {% if sync %}<div class="stat"><div class="big">{{ plan.graduates|length }}</div><small>станут выпускниками</small></div>
+      <div class="stat"><div class="big">{{ plan.left|length }}</div><small>станут выбывшими</small></div>{% endif %}
+    </div>
+    {% if many_leaving %}<div class="banner warn" style="margin-top:16px">Из {{ studying }} обучающихся со статусом «учится» без места в списке остаётся {{ leaving }}. Если в файле должен быть весь лицей, проверьте, что загружен полный список, а не одна параллель.</div>{% endif %}
+    {% if not plan.changes %}<div class="banner ok" style="margin-top:16px">Список уже совпадает с файлом, менять нечего.</div>{% endif %}
+    {% if plan.new %}<details class="detail"><summary>Кто будет добавлен ({{ plan.new|length }})</summary><ul>{% for r in new_names %}<li>{{ r.surname }} {{ r.first_name }} {{ r.patronymic }} · {{ r.school_class }}</li>{% endfor %}</ul>{% if plan.new|length > new_names|length %}<p class="sub">Показаны первые {{ new_names|length }}.</p>{% endif %}</details>{% endif %}
+    {% if plan.updates %}<details class="detail"><summary>У кого изменится класс ({{ plan.updates|length }})</summary><ul>{% for s, old, new in update_rows %}<li>{{ s.full_name }}: {{ old }} → {{ new }}</li>{% endfor %}</ul>{% if plan.updates|length > update_rows|length %}<p class="sub">Показаны первые {{ update_rows|length }}.</p>{% endif %}</details>{% endif %}
+    {% if plan.graduates %}<details class="detail"><summary>Кто станет выпускником ({{ plan.graduates|length }})</summary><ul>{% for s in graduate_names %}<li>{{ s.full_name }} · {{ s.school_class }}</li>{% endfor %}</ul>{% if plan.graduates|length > graduate_names|length %}<p class="sub">Показаны первые {{ graduate_names|length }}.</p>{% endif %}</details>{% endif %}
+    {% if plan.left %}<details class="detail"><summary>Кто станет выбывшим ({{ plan.left|length }})</summary><ul>{% for s in left_names %}<li>{{ s.full_name }} · {{ s.school_class }}</li>{% endfor %}</ul>{% if plan.left|length > left_names|length %}<p class="sub">Показаны первые {{ left_names|length }}.</p>{% endif %}</details>{% endif %}
+    <p class="sub" style="margin-top:18px">Применённую загрузку отменить нельзя. Результаты прошлых лет не меняются, записи не удаляются.</p>
+    <div class="mfoot"><a class="btn" href="{% url 'student_import_mapping' %}">Назад</a>
+      <div class="btn-row">
+        <form method="post" action="{% url 'student_import_cancel' %}">{% csrf_token %}<button class="btn">Отмена</button></form>
+        {% if plan.changes %}<form method="post" action="{% url 'student_import_apply' %}">{% csrf_token %}<button class="btn btn-primary">Применить загрузку</button></form>{% endif %}
+      </div></div>
+  {% endif %}
+
+  {% else %}
+  <div class="done-box"><h3>Список загружен</h3>
+    <p>Добавлено: <b>{{ result.new }}</b> · изменён класс: <b>{{ result.updated }}</b> · без изменений: <b>{{ result.unchanged }}</b>{% if result.sync %} · выпускников: <b>{{ result.graduates }}</b> · выбыло: <b>{{ result.left }}</b>{% endif %}</p></div>
+  <div class="done-file"><b>{{ result.filename }}</b><span>{% if result.sheet %}{% if result.sheet|slice:":6" == "листов" %}{{ result.sheet }}{% else %}Лист «{{ result.sheet }}»{% endif %} · {% endif %}{{ result.columns }} {{ result.columns|ru_plural:"колонка,колонки,колонок" }} сопоставлено · Заголовки не загружались</span></div>
+  <div class="mfoot" style="justify-content:flex-end"><a class="btn btn-primary" href="{% url 'student_list' %}">Перейти к ученикам</a></div>
+  {% endif %}
+</div></div>

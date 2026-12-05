@@ -73,6 +73,8 @@ class ReadAndMapTests(SimpleTestCase):
         self.assertEqual(importer.suggest_mapping(headers), [importer.SKIP, 'fio', 'class', ''])
         self.assertEqual(importer.suggest_mapping(['Фамилия', 'Имя', 'Отчество', 'Параллель', 'Буква']),
                          ['surname', 'first_name', 'patronymic', 'grade', 'letter'])
+        # «Класс» и «Параллель» вместе не предлагаем: нужен что-то один
+        self.assertEqual(importer.suggest_mapping(['ФИО', 'Класс', 'Параллель']), ['fio', 'class', ''])
         # один и тот же столбец дважды: второй остаётся нераспознанным
         self.assertEqual(importer.suggest_mapping(['Класс', 'Класс обучения']), ['class', ''])
 
@@ -189,6 +191,14 @@ class PlanTests(TestCase):
             importer.apply_plan(plan)
 
 
+class RuPluralTests(SimpleTestCase):
+    def test_forms(self):
+        from .templatetags.students_tags import ru_plural
+        f = 'ученик,ученика,учеников'
+        self.assertEqual([ru_plural(n, f) for n in (1, 2, 5, 11, 12, 21, 24, 100, 111)],
+                         ['ученик', 'ученика', 'учеников', 'учеников', 'учеников', 'ученик', 'ученика', 'учеников', 'учеников'])
+
+
 class ImportViewsTests(TestCase):
     def setUp(self):
         user = User.objects.create_user('deputy', password='x')
@@ -211,15 +221,19 @@ class ImportViewsTests(TestCase):
         self.assertEqual(len(r.context['plan'].new), 2)
         self.assertEqual(Student.objects.count(), 0)                                             # проверка ничего не меняет
         r = self.client.post(reverse('student_import_apply'), follow=True)
-        self.assertRedirects(r, reverse('student_list'))
+        self.assertRedirects(r, reverse('student_import_done'))
         self.assertEqual(Student.objects.count(), 2)
-        self.assertContains(r, 'добавлено 2')
+        self.assertContains(r, 'Загрузка завершена')
+        self.assertEqual(r.context['result']['new'], 2)
+        r = self.client.get(reverse('student_import_done'))                                      # экран показывается один раз
+        self.assertRedirects(r, reverse('student_list'))
 
     def test_unmapped_column_blocks_continue(self):
         self.start(xlsx(('A', [['Дата', 'ФИО', 'Класс'], ['2010', 'Иванов Иван', '9 А']])))
         r = self.client.post(reverse('student_import_mapping'), {'map_0': '', 'map_1': 'fio', 'map_2': 'class'})
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Укажите, что содержится в столбце')
+        self.assertContains(r, 'Сопоставьте колонки')
 
     def test_errors_cancel_whole_import(self):
         data = xlsx(('A', [['ФИО', 'Класс'], ['Иванов Иван', '9 А'], ['Петров Пётр', '15 Я']]))
